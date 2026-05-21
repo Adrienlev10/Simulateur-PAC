@@ -8,36 +8,36 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans h-screen flex overflow-hidden">
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-200">
 
-<div id="app" class="flex w-full h-full">
+<div id="app" class="flex flex-col lg:flex-row min-h-screen">
 
-    <div class="w-1/3 bg-white shadow-xl z-10 flex flex-col h-full border-r border-slate-200">
-        <div class="p-6 bg-blue-900 text-white flex items-center justify-between">
+    <div class="w-full lg:w-1/3 xl:w-[30%] bg-white shadow-xl z-10 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 lg:h-screen lg:sticky lg:top-0">
+        <div class="p-4 md:p-6 bg-blue-900 text-white flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-bold"><i class="fa-solid fa-database mr-2"></i>Simulateur Batura</h1>
-                <p class="text-blue-200 text-sm mt-1">Vérification par Matrice Fabricant</p>
+                <h1 class="text-xl md:text-2xl font-bold"><i class="fa-solid fa-database mr-2"></i>Simulateur Batura</h1>
+                <p class="text-blue-200 text-xs md:text-sm mt-1">Vérification par Matrice Fabricant</p>
             </div>
         </div>
 
-        <div class="p-6 flex-grow overflow-y-auto">
-            <h2 class="text-lg font-semibold mb-4 text-slate-700">Pièces à équiper (100W/m²)</h2>
+        <div class="p-4 md:p-6 flex-grow overflow-y-auto">
+            <h2 class="text-base md:text-lg font-semibold mb-4 text-slate-700">Pièces à équiper (100W/m²)</h2>
             
             <div v-for="(room, index) in rooms" :key="room.id" class="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4 relative hover:shadow-md transition">
                 <button @click="removeRoom(index)" class="absolute top-2 right-2 text-red-400 hover:text-red-600">
                     <i class="fa-solid fa-trash"></i>
                 </button>
-                <div class="flex gap-4">
-                    <div class="w-2/3">
+                <div class="flex flex-col md:flex-row gap-3 md:gap-4">
+                    <div class="w-full md:w-2/3">
                         <label class="block text-xs font-semibold text-slate-500 uppercase">Nom de la pièce</label>
                         <input v-model="room.name" type="text" class="w-full mt-1 p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition">
                     </div>
-                    <div class="w-1/3">
+                    <div class="w-full md:w-1/3">
                         <label class="block text-xs font-semibold text-slate-500 uppercase">Surface (m²)</label>
                         <input v-model.number="room.area" type="number" min="1" class="w-full mt-1 p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition">
                     </div>
                 </div>
-                <div class="mt-3 text-sm text-blue-700 font-medium bg-blue-100 px-3 py-2 rounded flex justify-between">
+                <div class="mt-3 text-xs md:text-sm text-blue-700 font-medium bg-blue-100 px-3 py-2 rounded flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
                     <span>Besoin : {{ room.area * 100 }}W</span>
                     <span v-if="getUIForRoom(room.area)">
                         UI requise : {{ getUIForRoom(room.area).name }}
@@ -53,41 +53,41 @@
             </button>
         </div>
         
-        <div class="p-6 bg-slate-100 border-t border-slate-200 space-y-4">
+        <div class="p-4 md:p-6 bg-slate-100 border-t border-slate-200 space-y-4">
             <div class="bg-white p-3 rounded-lg border border-slate-300 shadow-sm flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-compress text-blue-800 text-lg"></i>
                     <div>
                         <label for="forceSingleUe" class="text-sm font-bold text-slate-700 cursor-pointer">Compresseur unique</label>
-                        <p class="text-xs text-slate-500">Forcer 1 seul moteur (même si perte de chauffe)</p>
+                        <p class="text-xs text-slate-500">Forcer 1 seul moteur</p>
                     </div>
                 </div>
-                <input id="forceSingleUe" type="checkbox" v-model="forceSingleUE" class="w-5 h-5 accent-blue-800 rounded cursor-pointer">
+                <input id="forceSingleUe" type="checkbox" v-model="forceSingleUE" class="w-5 h-5 accent-blue-800 rounded cursor-pointer shrink-0">
             </div>
 
             <div class="border-t border-slate-200 pt-3">
                 <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Forfaits Compléments d'installation</h3>
                 <div class="flex justify-between items-center text-sm text-slate-700 mb-2">
                     <span>Accessoires par UI</span>
-                    <input v-model.number="accUIPrice" type="number" class="w-20 p-1 text-right border rounded bg-white font-bold">
+                    <input v-model.number="accUIPrice" type="number" class="w-16 md:w-20 p-1 text-right border rounded bg-white font-bold">
                 </div>
                 <div class="flex justify-between items-center text-sm text-slate-700">
                     <span>Accessoires par UE</span>
-                    <input v-model.number="accUEPrice" type="number" class="w-20 p-1 text-right border rounded bg-white font-bold">
+                    <input v-model.number="accUEPrice" type="number" class="w-16 md:w-20 p-1 text-right border rounded bg-white font-bold">
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="w-2/3 bg-slate-200 p-8 overflow-y-auto h-full">
-        <h2 class="text-3xl font-bold text-slate-800 mb-8 pb-2 border-b-2 border-slate-300">Architecture Réseau</h2>
+    <div class="w-full lg:w-2/3 xl:w-[70%] bg-slate-200 p-4 md:p-8 flex-grow lg:h-screen lg:overflow-y-auto">
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6 md:mb-8 pb-2 border-b-2 border-slate-300">Architecture Réseau</h2>
         
-        <div v-if="validRooms.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400">
-            <i class="fa-solid fa-bezier-curve text-5xl mb-4"></i>
-            <p class="text-lg">Saisissez les pièces pour générer la configuration.</p>
+        <div v-if="validRooms.length === 0" class="flex flex-col items-center justify-center h-48 md:h-64 text-slate-400 text-center px-4">
+            <i class="fa-solid fa-bezier-curve text-4xl md:text-5xl mb-4"></i>
+            <p class="text-base md:text-lg">Saisissez les pièces pour générer la configuration.</p>
         </div>
 
-        <div v-else-if="!bestConfig" class="bg-red-100 text-red-800 p-6 rounded-xl shadow border border-red-200 text-center">
+        <div v-else-if="!bestConfig" class="bg-red-100 text-red-800 p-6 rounded-xl shadow border border-red-200 text-center mx-auto max-w-4xl">
             <i class="fa-solid fa-ban text-3xl mb-2"></i>
             <p class="font-bold">Configuration physiquement impossible.</p>
             <p class="text-sm mt-1">Même le compresseur le plus puissant est saturé. Divisez l'installation.</p>
@@ -95,60 +95,60 @@
 
         <div v-else class="max-w-4xl mx-auto pb-12">
             
-            <div class="bg-white rounded-t-2xl shadow-lg border-b border-slate-100 p-8 flex justify-between items-center relative overflow-hidden">
+            <div class="bg-white rounded-t-2xl shadow-lg border-b border-slate-100 p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center relative overflow-hidden gap-4 md:gap-0">
                 <div class="absolute top-0 right-0 w-32 h-32 rounded-bl-full -z-10" :class="bestConfig.isFallback ? 'bg-red-50' : 'bg-emerald-50'"></div>
-                <div>
-                    <div v-if="bestConfig.isFallback" class="inline-block bg-red-100 text-red-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-red-200">
+                <div class="w-full md:w-auto">
+                    <div v-if="bestConfig.isFallback" class="inline-block bg-red-100 text-red-800 font-bold px-3 py-1 rounded-full text-[10px] md:text-xs uppercase tracking-widest mb-3 shadow-sm border border-red-200">
                         <i class="fa-solid fa-skull-crossbones mr-1"></i> HORS CATALOGUE - SURVIE
                     </div>
-                    <div v-else-if="forceSingleUE" class="inline-block bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-amber-200">
+                    <div v-else-if="forceSingleUE" class="inline-block bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-[10px] md:text-xs uppercase tracking-widest mb-3 shadow-sm border border-amber-200">
                         <i class="fa-solid fa-compress mr-1"></i> Contrainte Compresseur Unique Active
                     </div>
-                    <div v-else class="inline-block bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-emerald-200">
+                    <div v-else class="inline-block bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full text-[10px] md:text-xs uppercase tracking-widest mb-3 shadow-sm border border-emerald-200">
                         <i class="fa-solid fa-shield-halved mr-1"></i> Confort thermique hiver garanti
                     </div>
                     
-                    <h3 class="text-xl text-slate-500 font-medium">Budget Global Matériel + Accessoires</h3>
-                    <div class="text-5xl font-black text-slate-800 mt-1">{{ bestConfig.totalPrice }} €</div>
+                    <h3 class="text-lg md:text-xl text-slate-500 font-medium">Budget Global</h3>
+                    <div class="text-4xl md:text-5xl font-black text-slate-800 mt-1">{{ bestConfig.totalPrice }} €</div>
                 </div>
-                <div class="text-right">
-                    <div class="text-slate-600 font-semibold text-sm bg-slate-100 px-3 py-2 rounded-lg inline-block">
+                <div class="text-left md:text-right w-full md:w-auto border-t md:border-t-0 pt-4 md:pt-0 border-slate-100">
+                    <div class="text-slate-600 font-semibold text-xs md:text-sm bg-slate-100 px-3 py-2 rounded-lg inline-block">
                         <i class="fa-solid fa-server text-blue-600 mr-2"></i>{{ bestConfig.ueCount }} Groupe(s) Extérieur(s)
                     </div>
                 </div>
             </div>
 
-            <div class="bg-slate-50 p-8 shadow-lg border-x border-slate-200 space-y-6">
-                <h4 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+            <div class="bg-slate-50 p-4 md:p-8 shadow-lg border-x border-slate-200 space-y-6">
+                <h4 class="font-bold text-base md:text-lg text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-diagram-project text-blue-600"></i> Plan de raccordement
                 </h4>
                 
-                <div v-for="(group, idx) in bestConfig.groups" :key="idx" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
+                <div v-for="(group, idx) in bestConfig.groups" :key="idx" class="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-3 mb-4 gap-2 sm:gap-0">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded bg-blue-100 text-blue-800">Compresseur {{ idx + 1 }}</span>
-                            <h5 class="text-lg font-bold text-slate-800 mt-1" :class="{'text-red-700': bestConfig.isFallback}">{{ group.ueName }}</h5>
+                            <span class="text-[10px] md:text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded bg-blue-100 text-blue-800">Compresseur {{ idx + 1 }}</span>
+                            <h5 class="text-base md:text-lg font-bold text-slate-800 mt-1" :class="{'text-red-700': bestConfig.isFallback}">{{ group.ueName }}</h5>
                         </div>
-                        <div class="text-lg font-bold text-blue-700">{{ group.uePrice }} €</div>
+                        <div class="text-base md:text-lg font-bold text-blue-700">{{ group.uePrice }} €</div>
                     </div>
 
                     <div class="space-y-3">
-                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Alimentation des zones :</div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">Alimentation des zones :</div>
+                        <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 md:gap-4">
                             <div v-for="mapping in group.roomMappings" :key="mapping.room.id" class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between">
                                 <div class="flex justify-between items-start">
-                                    <div>
-                                        <div class="font-bold text-slate-700">{{ mapping.room.name }}</div>
-                                        <div class="text-xs text-slate-400">Besoin calculé : {{ mapping.room.requiredPower }}W</div>
+                                    <div class="pr-2">
+                                        <div class="font-bold text-slate-700 text-sm md:text-base">{{ mapping.room.name }}</div>
+                                        <div class="text-[10px] md:text-xs text-slate-400 mt-0.5">Besoin calculé : {{ mapping.room.requiredPower }}W</div>
                                     </div>
-                                    <span class="text-xs bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded">{{ mapping.uiSizeName }}</span>
+                                    <span class="text-[10px] md:text-xs bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded shrink-0">{{ mapping.uiSizeName }}</span>
                                 </div>
                                 
-                                <div class="mt-2 pt-2 border-t border-dashed border-slate-200 flex justify-between items-center text-xs">
+                                <div class="mt-3 pt-2 border-t border-dashed border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center text-[10px] md:text-xs gap-2 sm:gap-0">
                                     <span class="text-slate-500" v-if="bestConfig.isFallback">Estimation de chauffe max :</span>
                                     <span class="text-slate-500" v-else>Puissance réelle (Matrice) :</span>
                                     
-                                    <span class="font-bold px-2 py-1 rounded" 
+                                    <span class="font-bold px-2 py-1 rounded w-full sm:w-auto text-center sm:text-left" 
                                           :class="mapping.deliveredPower < mapping.room.requiredPower ? (bestConfig.isFallback ? 'text-red-700 bg-red-100' : 'text-amber-600 bg-amber-50') : 'text-emerald-600 bg-emerald-50'">
                                         <i class="fa-solid mr-1" :class="mapping.deliveredPower < mapping.room.requiredPower ? 'fa-triangle-exclamation' : 'fa-fire'"></i> 
                                         {{ mapping.deliveredPower }}W
@@ -160,52 +160,52 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-b-2xl shadow-lg border border-t-0 border-slate-200 p-8">
-                <h4 class="font-bold text-lg text-slate-800 border-b border-slate-300 pb-2 mb-4">Détail des lignes comptables</h4>
-                <table class="w-full text-sm text-left text-slate-600">
+            <div class="bg-white rounded-b-2xl shadow-lg border border-t-0 border-slate-200 p-6 md:p-8 overflow-x-auto">
+                <h4 class="font-bold text-base md:text-lg text-slate-800 border-b border-slate-300 pb-2 mb-4">Détail des lignes comptables</h4>
+                <table class="w-full text-xs md:text-sm text-left text-slate-600 min-w-[300px]">
                     <tbody>
                         <tr class="border-b border-slate-100">
-                            <td class="py-3 font-medium">Unités Extérieures</td>
-                            <td class="py-3 text-right font-bold text-slate-800">{{ bestConfig.totalUEPrice }} €</td>
+                            <td class="py-3 font-medium pr-2">Unités Extérieures</td>
+                            <td class="py-3 text-right font-bold text-slate-800 whitespace-nowrap">{{ bestConfig.totalUEPrice }} €</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-3 font-medium">Unités Intérieures</td>
-                            <td class="py-3 text-right font-bold text-slate-800">{{ bestConfig.totalUIPrice }} €</td>
+                            <td class="py-3 font-medium pr-2">Unités Intérieures</td>
+                            <td class="py-3 text-right font-bold text-slate-800 whitespace-nowrap">{{ bestConfig.totalUIPrice }} €</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-3 text-slate-500">Forfaits accessoires UE (x{{ bestConfig.ueCount }})</td>
-                            <td class="py-3 text-right text-slate-700">{{ bestConfig.totalAccUE }} €</td>
+                            <td class="py-3 text-slate-500 pr-2">Forfaits accessoires UE (x{{ bestConfig.ueCount }})</td>
+                            <td class="py-3 text-right text-slate-700 whitespace-nowrap">{{ bestConfig.totalAccUE }} €</td>
                         </tr>
                         <tr>
-                            <td class="py-3 text-slate-500">Forfaits accessoires UI (x{{ bestConfig.uiCount }})</td>
-                            <td class="py-3 text-right text-slate-700">{{ bestConfig.totalAccUI }} €</td>
+                            <td class="py-3 text-slate-500 pr-2">Forfaits accessoires UI (x{{ bestConfig.uiCount }})</td>
+                            <td class="py-3 text-right text-slate-700 whitespace-nowrap">{{ bestConfig.totalAccUI }} €</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div v-if="bestConfig.alternatives && bestConfig.alternatives.length > 0" class="mt-8">
-                <button @click="showAlternatives = !showAlternatives" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-4 px-6 rounded-xl shadow-sm hover:bg-slate-50 transition flex justify-between items-center group">
+            <div v-if="bestConfig.alternatives && bestConfig.alternatives.length > 0" class="mt-6 md:mt-8">
+                <button @click="showAlternatives = !showAlternatives" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-3 md:py-4 px-4 md:px-6 rounded-xl shadow-sm hover:bg-slate-50 transition flex justify-between items-center group">
                     <span class="flex items-center text-left">
-                        <span class="bg-blue-100 text-blue-700 p-2 rounded-lg mr-4 group-hover:bg-blue-200 transition">
+                        <span class="bg-blue-100 text-blue-700 p-2 rounded-lg mr-3 md:mr-4 group-hover:bg-blue-200 transition shrink-0">
                             <i class="fa-solid fa-list-ul"></i>
                         </span>
-                        <span>Voir les autres architectures possibles ({{ bestConfig.alternatives.length }})<br><span class="text-xs text-slate-500 font-normal">Configurations techniquement validées par la matrice</span></span>
+                        <span class="text-sm md:text-base">Voir les autres architectures possibles ({{ bestConfig.alternatives.length }})<br><span class="text-[10px] md:text-xs text-slate-500 font-normal">Configurations techniquement validées par la matrice</span></span>
                     </span>
-                    <i class="fa-solid text-slate-400" :class="showAlternatives ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                    <i class="fa-solid text-slate-400 shrink-0 ml-2" :class="showAlternatives ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
 
                 <div v-if="showAlternatives" class="mt-4 space-y-3">
-                    <div v-for="(alt, i) in bestConfig.alternatives" :key="i" class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:justify-between md:items-center gap-3 border-l-4 border-l-slate-400">
+                    <div v-for="(alt, i) in bestConfig.alternatives" :key="i" class="bg-slate-50 p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:justify-between md:items-center gap-3 border-l-4 border-l-slate-400">
                         <div>
-                            <div class="font-bold text-slate-800 text-xl mb-1">{{ alt.totalPrice }} €</div>
-                            <div class="text-sm text-slate-600">
-                                <span class="font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-xs mr-2">{{ alt.ueCount }} Groupe(s)</span>
+                            <div class="font-bold text-slate-800 text-lg md:text-xl mb-1">{{ alt.totalPrice }} €</div>
+                            <div class="text-xs md:text-sm text-slate-600 leading-relaxed">
+                                <span class="font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-[10px] md:text-xs mr-2 inline-block mb-1 sm:mb-0">{{ alt.ueCount }} Groupe(s)</span>
                                 {{ alt.groups.map(g => g.ueName).join(' + ') }}
                             </div>
                         </div>
-                        <div class="text-xs text-slate-400 italic md:text-right">
-                            *Le détail des pièces croisées est omis pour la clarté.
+                        <div class="text-[10px] md:text-xs text-slate-400 italic md:text-right mt-2 md:mt-0">
+                            *Détail des pièces omis pour la clarté.
                         </div>
                     </div>
                 </div>
@@ -229,7 +229,7 @@
                 accUIPrice: 135,
                 accUEPrice: 105,
                 forceSingleUE: false, 
-                showAlternatives: false, // Variable pour gérer l'ouverture du menu
+                showAlternatives: false,
                 
                 catalog: {
                     ui: [
@@ -410,13 +410,11 @@
                     }
                 });
 
-                // Tri des setups : Moins de groupes d'abord, puis le moins cher
                 validSetups.sort((a, b) => {
                     if (a.ueCount !== b.ueCount) return a.ueCount - b.ueCount;
                     return a.totalPrice - b.totalPrice;
                 });
 
-                // Élimination des doublons (si même UEs au final)
                 let uniqueSetups = [];
                 let seenSignatures = new Set();
                 for (let setup of validSetups) {
@@ -427,7 +425,6 @@
                     }
                 }
 
-                // Mode Survie
                 if (uniqueSetups.length === 0 && this.forceSingleUE) {
                     let roomCount = this.validRooms.length;
                     
@@ -477,7 +474,6 @@
                 if (uniqueSetups.length === 0) return null;
 
                 let best = uniqueSetups[0];
-                // On attache les autres configs trouvées (jusqu'à 10 maximum pour ne pas polluer l'écran)
                 best.alternatives = uniqueSetups.slice(1).slice(0, 10); 
 
                 return best;
