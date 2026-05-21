@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur Batura - Matrice Certifiée Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+<div id="app" class="flex w-full h-full">
+
+    <div class="w-1/3 bg-white shadow-xl z-10 flex flex-col h-full border-r border-slate-200">
+        <div class="p-6 bg-blue-900 text-white flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold"><i class="fa-solid fa-database mr-2"></i>Simulateur Batura</h1>
+                <p class="text-blue-200 text-sm mt-1">Vérification par Matrice Fabricant</p>
+            </div>
+        </div>
+
+        <div class="p-6 flex-grow overflow-y-auto">
+            <h2 class="text-lg font-semibold mb-4 text-slate-700">Pièces à équiper (100W/m²)</h2>
+            
+            <div v-for="(room, index) in rooms" :key="room.id" class="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4 relative hover:shadow-md transition">
+                <button @click="removeRoom(index)" class="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+                <div class="flex gap-4">
+                    <div class="w-2/3">
+                        <label class="block text-xs font-semibold text-slate-500 uppercase">Nom de la pièce</label>
+                        <input v-model="room.name" type="text" class="w-full mt-1 p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition">
+                    </div>
+                    <div class="w-1/3">
+                        <label class="block text-xs font-semibold text-slate-500 uppercase">Surface (m²)</label>
+                        <input v-model.number="room.area" type="number" min="1" class="w-full mt-1 p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition">
+                    </div>
+                </div>
+                <div class="mt-3 text-sm text-blue-700 font-medium bg-blue-100 px-3 py-2 rounded flex justify-between">
+                    <span>Besoin : {{ room.area * 100 }}W</span>
+                    <span v-if="getUIForRoom(room.area)">
+                        UI requise : {{ getUIForRoom(room.area).name }}
+                    </span>
+                    <span v-else class="text-red-600 font-bold">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Diviser la pièce
+                    </span>
+                </div>
+            </div>
+
+            <button @click="addRoom" class="w-full py-3 border-2 border-dashed border-blue-400 text-blue-700 rounded-lg hover:bg-blue-50 hover:border-blue-500 font-bold transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus"></i> Ajouter une pièce
+            </button>
+        </div>
+        
+        <div class="p-6 bg-slate-100 border-t border-slate-200 space-y-4">
+            <div class="bg-white p-3 rounded-lg border border-slate-300 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-compress text-blue-800 text-lg"></i>
+                    <div>
+                        <label for="forceSingleUe" class="text-sm font-bold text-slate-700 cursor-pointer">Compresseur unique</label>
+                        <p class="text-xs text-slate-500">Forcer 1 seul moteur (même si perte de chauffe)</p>
+                    </div>
+                </div>
+                <input id="forceSingleUe" type="checkbox" v-model="forceSingleUE" class="w-5 h-5 accent-blue-800 rounded cursor-pointer">
+            </div>
+
+            <div class="border-t border-slate-200 pt-3">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Forfaits Compléments d'installation</h3>
+                <div class="flex justify-between items-center text-sm text-slate-700 mb-2">
+                    <span>Accessoires par UI</span>
+                    <input v-model.number="accUIPrice" type="number" class="w-20 p-1 text-right border rounded bg-white font-bold">
+                </div>
+                <div class="flex justify-between items-center text-sm text-slate-700">
+                    <span>Accessoires par UE</span>
+                    <input v-model.number="accUEPrice" type="number" class="w-20 p-1 text-right border rounded bg-white font-bold">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="w-2/3 bg-slate-200 p-8 overflow-y-auto h-full">
+        <h2 class="text-3xl font-bold text-slate-800 mb-8 pb-2 border-b-2 border-slate-300">Architecture Réseau</h2>
+        
+        <div v-if="validRooms.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400">
+            <i class="fa-solid fa-bezier-curve text-5xl mb-4"></i>
+            <p class="text-lg">Saisissez les pièces pour générer la configuration.</p>
+        </div>
+
+        <div v-else-if="!bestConfig" class="bg-red-100 text-red-800 p-6 rounded-xl shadow border border-red-200 text-center">
+            <i class="fa-solid fa-ban text-3xl mb-2"></i>
+            <p class="font-bold">Configuration physiquement impossible.</p>
+            <p class="text-sm mt-1">Même le compresseur le plus puissant est saturé. Divisez l'installation.</p>
+        </div>
+
+        <div v-else class="max-w-4xl mx-auto pb-12">
+            
+            <div class="bg-white rounded-t-2xl shadow-lg border-b border-slate-100 p-8 flex justify-between items-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 rounded-bl-full -z-10" :class="bestConfig.isFallback ? 'bg-red-50' : 'bg-emerald-50'"></div>
+                <div>
+                    <div v-if="bestConfig.isFallback" class="inline-block bg-red-100 text-red-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-red-200">
+                        <i class="fa-solid fa-skull-crossbones mr-1"></i> HORS CATALOGUE - SURVIE
+                    </div>
+                    <div v-else-if="forceSingleUE" class="inline-block bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-amber-200">
+                        <i class="fa-solid fa-compress mr-1"></i> Contrainte Compresseur Unique Active
+                    </div>
+                    <div v-else class="inline-block bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-widest mb-3 shadow-sm border border-emerald-200">
+                        <i class="fa-solid fa-shield-halved mr-1"></i> Confort thermique hiver garanti
+                    </div>
+                    
+                    <h3 class="text-xl text-slate-500 font-medium">Budget Global Matériel + Accessoires</h3>
+                    <div class="text-5xl font-black text-slate-800 mt-1">{{ bestConfig.totalPrice }} €</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-slate-600 font-semibold text-sm bg-slate-100 px-3 py-2 rounded-lg inline-block">
+                        <i class="fa-solid fa-server text-blue-600 mr-2"></i>{{ bestConfig.ueCount }} Groupe(s) Extérieur(s)
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-8 shadow-lg border-x border-slate-200 space-y-6">
+                <h4 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-diagram-project text-blue-600"></i> Plan de raccordement
+                </h4>
+                
+                <div v-for="(group, idx) in bestConfig.groups" :key="idx" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded bg-blue-100 text-blue-800">Compresseur {{ idx + 1 }}</span>
+                            <h5 class="text-lg font-bold text-slate-800 mt-1" :class="{'text-red-700': bestConfig.isFallback}">{{ group.ueName }}</h5>
+                        </div>
+                        <div class="text-lg font-bold text-blue-700">{{ group.uePrice }} €</div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Alimentation des zones :</div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div v-for="mapping in group.roomMappings" :key="mapping.room.id" class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="font-bold text-slate-700">{{ mapping.room.name }}</div>
+                                        <div class="text-xs text-slate-400">Besoin calculé : {{ mapping.room.requiredPower }}W</div>
+                                    </div>
+                                    <span class="text-xs bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded">{{ mapping.uiSizeName }}</span>
+                                </div>
+                                
+                                <div class="mt-2 pt-2 border-t border-dashed border-slate-200 flex justify-between items-center text-xs">
+                                    <span class="text-slate-500" v-if="bestConfig.isFallback">Estimation de chauffe max :</span>
+                                    <span class="text-slate-500" v-else>Puissance réelle (Matrice) :</span>
+                                    
+                                    <span class="font-bold px-2 py-1 rounded" 
+                                          :class="mapping.deliveredPower < mapping.room.requiredPower ? (bestConfig.isFallback ? 'text-red-700 bg-red-100' : 'text-amber-600 bg-amber-50') : 'text-emerald-600 bg-emerald-50'">
+                                        <i class="fa-solid mr-1" :class="mapping.deliveredPower < mapping.room.requiredPower ? 'fa-triangle-exclamation' : 'fa-fire'"></i> 
+                                        {{ mapping.deliveredPower }}W
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-b-2xl shadow-lg border border-t-0 border-slate-200 p-8">
+                <h4 class="font-bold text-lg text-slate-800 border-b border-slate-300 pb-2 mb-4">Détail des lignes comptables</h4>
+                <table class="w-full text-sm text-left text-slate-600">
+                    <tbody>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-3 font-medium">Unités Extérieures</td>
+                            <td class="py-3 text-right font-bold text-slate-800">{{ bestConfig.totalUEPrice }} €</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-3 font-medium">Unités Intérieures</td>
+                            <td class="py-3 text-right font-bold text-slate-800">{{ bestConfig.totalUIPrice }} €</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-3 text-slate-500">Forfaits accessoires UE (x{{ bestConfig.ueCount }})</td>
+                            <td class="py-3 text-right text-slate-700">{{ bestConfig.totalAccUE }} €</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 text-slate-500">Forfaits accessoires UI (x{{ bestConfig.uiCount }})</td>
+                            <td class="py-3 text-right text-slate-700">{{ bestConfig.totalAccUI }} €</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div v-if="bestConfig.alternatives && bestConfig.alternatives.length > 0" class="mt-8">
+                <button @click="showAlternatives = !showAlternatives" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-4 px-6 rounded-xl shadow-sm hover:bg-slate-50 transition flex justify-between items-center group">
+                    <span class="flex items-center text-left">
+                        <span class="bg-blue-100 text-blue-700 p-2 rounded-lg mr-4 group-hover:bg-blue-200 transition">
+                            <i class="fa-solid fa-list-ul"></i>
+                        </span>
+                        <span>Voir les autres architectures possibles ({{ bestConfig.alternatives.length }})<br><span class="text-xs text-slate-500 font-normal">Configurations techniquement validées par la matrice</span></span>
+                    </span>
+                    <i class="fa-solid text-slate-400" :class="showAlternatives ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+
+                <div v-if="showAlternatives" class="mt-4 space-y-3">
+                    <div v-for="(alt, i) in bestConfig.alternatives" :key="i" class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:justify-between md:items-center gap-3 border-l-4 border-l-slate-400">
+                        <div>
+                            <div class="font-bold text-slate-800 text-xl mb-1">{{ alt.totalPrice }} €</div>
+                            <div class="text-sm text-slate-600">
+                                <span class="font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-xs mr-2">{{ alt.ueCount }} Groupe(s)</span>
+                                {{ alt.groups.map(g => g.ueName).join(' + ') }}
+                            </div>
+                        </div>
+                        <div class="text-xs text-slate-400 italic md:text-right">
+                            *Le détail des pièces croisées est omis pour la clarté.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue
+
+    createApp({
+        data() {
+            return {
+                rooms: [
+                    { id: 1, name: 'Salon', area: 45 },
+                    { id: 2, name: 'Cuisine', area: 20 },
+                    { id: 3, name: 'Chambre', area: 25 }
+                ],
+                accUIPrice: 135,
+                accUEPrice: 105,
+                forceSingleUE: false, 
+                showAlternatives: false, // Variable pour gérer l'ouverture du menu
+                
+                catalog: {
+                    ui: [
+                        { size: 7, name: 'Taille 7', maxP: 2400, price: 389 },
+                        { size: 9, name: 'Taille 9', maxP: 2800, price: 429 },
+                        { size: 12, name: 'Taille 12', maxP: 4000, price: 529 },
+                        { size: 18, name: 'Taille 18', maxP: 6300, price: 699 }
+                    ],
+                    ueMono: [
+                        { size: 7, name: 'Mono Taille 7', price: 478, maxP: 2400, maxPorts: 1, combos: { '7': [2400] } },
+                        { size: 9, name: 'Mono Taille 9', price: 509, maxP: 2800, maxPorts: 1, combos: { '9': [2800] } },
+                        { size: 12, name: 'Mono Taille 12', price: 679, maxP: 4000, maxPorts: 1, combos: { '12': [4000] } },
+                        { size: 18, name: 'Mono Taille 18', price: 969, maxP: 6300, maxPorts: 1, combos: { '18': [6300] } }
+                    ],
+                    ueMulti: [
+                        {
+                            name: 'Bi-split 5000W', price: 1759, maxP: 5600, maxPorts: 2,
+                            combos: {
+                                '7,7': [2400, 2400], '7,9': [2400, 3000], '7,12': [2060, 3540],
+                                '9,9': [2800, 2800], '9,12': [2400, 3200], '12,12': [2800, 2800]
+                            }
+                        },
+                        {
+                            name: 'Tri-split 6800W', price: 2299, maxP: 8000, maxPorts: 3,
+                            combos: {
+                                '7,7': [2400, 2400], '7,9': [2400, 3000], '7,12': [2400, 4200], '7,18': [2160, 5540],
+                                '9,9': [3000, 3000], '9,12': [3000, 4200], '9,18': [2570, 5130],
+                                '12,12': [3850, 3850], '12,18': [3080, 4620],
+                                '7,7,7': [2400, 2400, 2400], '7,7,9': [2400, 2400, 3000], '7,7,12': [2150, 2150, 3700],
+                                '7,7,18': [1750, 1750, 4500], '7,9,9': [2240, 2880, 2880], '7,9,12': [2000, 2570, 3430],
+                                '7,9,18': [1650, 2120, 4230], '7,12,12': [1800, 3100, 3100], '9,9,9': [2670, 2670, 2670],
+                                '9,9,12': [2400, 2400, 3200], '9,9,18': [2000, 2000, 4000], '9,12,12': [2180, 2910, 2910],
+                                '12,12,12': [2670, 2670, 2670]
+                            }
+                        },
+                        {
+                            name: 'Quadri-split 8000W', price: 2899, maxP: 9600, maxPorts: 4,
+                            combos: {
+                                '12,18': [3840, 5760], '18,18': [4800, 4800],
+                                '7,7,12': [2400, 2400, 4200], '7,7,18': [2100, 2100, 5400], '7,9,9': [2400, 3000, 3000],
+                                '7,9,12': [2400, 3000, 4200], '7,9,18': [1980, 2540, 5080], '7,12,12': [2160, 3720, 3720],
+                                '7,12,18': [1820, 3110, 4670], '7,18,18': [1560, 4020, 4020], '9,9,9': [3000, 3000, 3000],
+                                '9,9,12': [2880, 2880, 3840], '9,9,18': [2400, 2400, 4800], '9,12,12': [2620, 3490, 3490],
+                                '9,12,18': [2220, 2950, 4430], '12,12,12': [3200, 3200, 3200], '12,12,18': [2740, 2740, 4120],
+                                '12,18,18': [2400, 3600, 3600],
+                                '7,7,7,7': [2400, 2400, 2400, 2400], '7,7,7,9': [2240, 2240, 2240, 2880],
+                                '7,7,7,12': [2040, 2040, 2040, 3480], '7,7,7,18': [1720, 1720, 1720, 4440],
+                                '7,7,9,9': [2100, 2100, 2700, 2700], '7,7,9,12': [1920, 1920, 2470, 3290],
+                                '7,7,9,18': [1640, 1640, 2110, 4210], '7,7,12,12': [1770, 1770, 3030, 3030],
+                                '7,9,9,9': [1980, 2540, 2540, 2540], '7,9,9,12': [1810, 2340, 2340, 3110],
+                                '7,9,9,18': [1560, 2010, 2010, 4020], '7,9,12,12': [1680, 2160, 2880, 2880],
+                                '7,12,12,12': [1560, 2680, 2680, 2680], '9,9,9,9': [2400, 2400, 2400, 2400],
+                                '9,9,9,12': [2220, 2220, 2220, 2940], '9,9,9,18': [1920, 1920, 1920, 3840],
+                                '9,9,12,12': [2060, 2060, 2740, 2740], '9,12,12,12': [1920, 2560, 2560, 2560],
+                                '12,12,12,12': [2400, 2400, 2400, 2400]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        computed: {
+            validRooms() {
+                return this.rooms.map(r => {
+                    let reqP = r.area * 100;
+                    let ui = this.catalog.ui.find(u => u.maxP >= reqP);
+                    return { ...r, ui: ui, requiredPower: reqP };
+                }).filter(r => r.ui !== undefined);
+            },
+            bestConfig() {
+                if (this.validRooms.length === 0 || this.validRooms.length !== this.rooms.length) return null;
+                if (this.validRooms.length > 8) return null;
+
+                const getPartitions = (items) => {
+                    if (items.length === 0) return [[]];
+                    let first = items[0];
+                    let restPartitions = getPartitions(items.slice(1));
+                    let result = [];
+                    for (let p of restPartitions) {
+                        result.push([[first], ...p]);
+                        for (let i = 0; i < p.length; i++) {
+                            let newP = p.map(g => [...g]);
+                            newP[i].push(first);
+                            result.push(newP);
+                        }
+                    }
+                    return result;
+                };
+
+                let allPartitions = getPartitions(this.validRooms);
+                
+                let validSetups = [];
+                let allUEs = [...this.catalog.ueMono, ...this.catalog.ueMulti];
+
+                allPartitions.forEach(partition => {
+                    if (this.forceSingleUE && partition.length > 1) return;
+
+                    let currentSetupPrice = 0;
+                    let currentSetupGroups = [];
+                    let partitionIsValid = true;
+
+                    for (let group of partition) {
+                        if (group.length > 4) { partitionIsValid = false; break; }
+
+                        let sortedSizes = group.map(r => r.ui.size).sort((a,b) => a-b);
+                        let comboKey = sortedSizes.join(',');
+
+                        let matchingUEs = allUEs.filter(ue => ue.combos && ue.combos[comboKey] !== undefined);
+                        
+                        if (matchingUEs.length === 0) { partitionIsValid = false; break; }
+
+                        let validUEForDemande = [];
+                        
+                        matchingUEs.forEach(ue => {
+                            let tablePowers = [...ue.combos[comboKey]];
+                            let sortedRooms = [...group].sort((a,b) => a.ui.size - b.ui.size);
+                            
+                            let fitsRequirements = true;
+                            let roomMappings = [];
+
+                            for(let i=0; i<sortedRooms.length; i++) {
+                                let r = sortedRooms[i];
+                                let pDelivered = tablePowers[i];
+                                
+                                if (!this.forceSingleUE && pDelivered < r.requiredPower) {
+                                    fitsRequirements = false;
+                                    break;
+                                }
+                                roomMappings.push({
+                                    room: r,
+                                    uiSizeName: r.ui.name,
+                                    deliveredPower: pDelivered
+                                });
+                            }
+
+                            if (fitsRequirements) {
+                                validUEForDemande.push({ ue, roomMappings });
+                            }
+                        });
+
+                        if (validUEForDemande.length === 0) { partitionIsValid = false; break; }
+
+                        validUEForDemande.sort((a,b) => {
+                            let deficitA = a.roomMappings.reduce((sum, m) => sum + Math.max(0, m.room.requiredPower - m.deliveredPower), 0);
+                            let deficitB = b.roomMappings.reduce((sum, m) => sum + Math.max(0, m.room.requiredPower - m.deliveredPower), 0);
+                            if (deficitA !== deficitB) return deficitA - deficitB;
+                            return a.ue.price - b.ue.price;
+                        });
+
+                        let chosenOption = validUEForDemande[0];
+
+                        currentSetupPrice += chosenOption.ue.price;
+                        currentSetupGroups.push({
+                            ueName: chosenOption.ue.name,
+                            uePrice: chosenOption.ue.price,
+                            roomMappings: chosenOption.roomMappings
+                        });
+                    }
+
+                    if (partitionIsValid) {
+                        let totalUEPrice = currentSetupGroups.reduce((sum, g) => sum + g.uePrice, 0);
+                        let totalUIPrice = this.validRooms.reduce((sum, r) => sum + r.ui.price, 0);
+                        let totalAccUI = this.validRooms.length * this.accUIPrice;
+                        let totalAccUE = currentSetupGroups.length * this.accUEPrice;
+                        let grandTotal = totalUEPrice + totalUIPrice + totalAccUI + totalAccUE;
+
+                        validSetups.push({
+                            groups: currentSetupGroups.sort((a,b) => b.uePrice - a.uePrice),
+                            ueCount: currentSetupGroups.length,
+                            uiCount: this.validRooms.length,
+                            totalUEPrice,
+                            totalUIPrice,
+                            totalAccUI,
+                            totalAccUE,
+                            totalPrice: grandTotal,
+                            isFallback: false
+                        });
+                    }
+                });
+
+                // Tri des setups : Moins de groupes d'abord, puis le moins cher
+                validSetups.sort((a, b) => {
+                    if (a.ueCount !== b.ueCount) return a.ueCount - b.ueCount;
+                    return a.totalPrice - b.totalPrice;
+                });
+
+                // Élimination des doublons (si même UEs au final)
+                let uniqueSetups = [];
+                let seenSignatures = new Set();
+                for (let setup of validSetups) {
+                    let sig = setup.groups.map(g => g.ueName).sort().join(' + ');
+                    if (!seenSignatures.has(sig)) {
+                        seenSignatures.add(sig);
+                        uniqueSetups.push(setup);
+                    }
+                }
+
+                // Mode Survie
+                if (uniqueSetups.length === 0 && this.forceSingleUE) {
+                    let roomCount = this.validRooms.length;
+                    
+                    if (roomCount <= 4) {
+                        let capableUEs = allUEs.filter(ue => ue.maxPorts >= roomCount);
+                        capableUEs.sort((a,b) => b.maxP - a.maxP);
+                        let fallbackUE = capableUEs[0];
+
+                        if (fallbackUE) {
+                            let totalReq = this.validRooms.reduce((sum, r) => sum + r.requiredPower, 0);
+                            let ratio = Math.min(1, fallbackUE.maxP / totalReq);
+
+                            let roomMappings = this.validRooms.map(r => {
+                                return {
+                                    room: r,
+                                    uiSizeName: r.ui.name,
+                                    deliveredPower: Math.round((r.requiredPower * ratio) / 10) * 10
+                                };
+                            });
+
+                            let bestSetupGroups = [{
+                                ueName: fallbackUE.name + " (Forcé)",
+                                uePrice: fallbackUE.price,
+                                roomMappings: roomMappings
+                            }];
+
+                            let totalUIPrice = this.validRooms.reduce((sum, r) => sum + r.ui.price, 0);
+                            let totalAccUI = this.validRooms.length * this.accUIPrice;
+                            let totalAccUE = 1 * this.accUEPrice;
+                            let grandTotal = fallbackUE.price + totalUIPrice + totalAccUI + totalAccUE;
+
+                            uniqueSetups.push({
+                                groups: bestSetupGroups,
+                                ueCount: 1,
+                                uiCount: this.validRooms.length,
+                                totalUEPrice: fallbackUE.price,
+                                totalUIPrice: totalUIPrice,
+                                totalAccUI: totalAccUI,
+                                totalAccUE: totalAccUE,
+                                totalPrice: grandTotal,
+                                isFallback: true
+                            });
+                        }
+                    }
+                }
+
+                if (uniqueSetups.length === 0) return null;
+
+                let best = uniqueSetups[0];
+                // On attache les autres configs trouvées (jusqu'à 10 maximum pour ne pas polluer l'écran)
+                best.alternatives = uniqueSetups.slice(1).slice(0, 10); 
+
+                return best;
+            }
+        },
+        methods: {
+            getUIForRoom(area) {
+                let p = area * 100;
+                return this.catalog.ui.find(u => u.maxP >= p);
+            },
+            addRoom() {
+                this.rooms.push({ id: Date.now(), name: 'Nouvelle zone', area: 15 });
+            },
+            removeRoom(index) {
+                this.rooms.splice(index, 1);
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>
